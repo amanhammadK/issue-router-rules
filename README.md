@@ -1,332 +1,230 @@
-# ticket-classifier-ai
+# Ticket Classifier AI
 
-**Version:** 2.0.0 | **Kind:** Agent | **Runtime:** Node.js
+<p align="center">
+  <img src="https://img.shields.io/badge/version-1.0.0-blue.svg" alt="Version">
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License">
+  <img src="https://img.shields.io/badge/node-20.x-brightgreen.svg" alt="Node.js">
+  <img src="https://img.shields.io/badge/MCP-Server-orange.svg" alt="MCP">
+  <img src="https://img.shields.io/badge/python-3.11+-blue.svg" alt="Python">
+  <img src="https://img.shields.io/badge/ML-DistilBERT-red.svg" alt="ML">
+</p>
 
-A production-ready MCP (Model Context Protocol) server that provides intelligent ticket classification capabilities. This service analyzes support tickets and categorizes them into predefined classes using a combination of rule-based logic and machine learning models.
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [API Reference](#api-reference)
-- [Development](#development)
-- [Testing](#testing)
-- [Docker](#docker)
-- [CI/CD](#cicd)
-- [Deployment](#deployment)
-- [Monitoring](#monitoring)
-- [Security](#security)
-- [Contributing](#contributing)
-- [License](#license)
+<p align="center">
+  <b>Automated Support Ticket Classification & Routing</b><br>
+  <i>Multi-signal NLP classification with category detection, urgency scoring, sentiment analysis, and team routing — exposed as an MCP tool.</i>
+</p>
 
 ---
 
-## Overview
+## What It Does
 
-The Ticket Classifier AI is an enterprise-grade MCP server that exposes a `classify_ticket` tool. It accepts raw ticket text as input and returns a structured classification including category, priority, sentiment, and suggested action. The system is designed to integrate seamlessly into existing helpdesk workflows via the MCP protocol.
+Ticket Classifier AI is an MCP server that classifies incoming support tickets across multiple dimensions simultaneously. It analyzes subject and description text to determine category, urgency, and sentiment, then routes the ticket to the appropriate team with a confidence score and auto-reply.
 
----
+### Core Capabilities
 
-## Features
-
-- **Ticket Classification** — Categorizes support tickets into predefined categories (bug, feature request, billing, general inquiry, etc.)
-- **Priority Detection** — Automatically assigns priority levels (low, medium, high, critical) based on content analysis
-- **Sentiment Analysis** — Detects customer sentiment (positive, neutral, negative) from ticket language
-- **MCP Protocol Support** — Fully compliant with the Model Context Protocol specification
-- **Schema Validation** — Input/output validation using Zod schemas
-- **Extensible Pipeline** — Modular architecture allows adding new classifiers or ML models
-- **Comprehensive Logging** — Structured logging for observability and debugging
-- **Graceful Error Handling** — Consistent error responses with meaningful messages
-- **Health Check Endpoint** — Built-in health monitoring for container orchestration
+| Capability | Description |
+|-----------|-------------|
+| **Multi-Category Classification** | Classifies into bug, feature request, billing, account, technical support, security, and performance categories |
+| **Urgency Detection** | Three-tier urgency: high / medium / low — based on weighted keyword signals |
+| **Sentiment Analysis** | Positive / negative / neutral detection with negation handling and intensifier support |
+| **Complexity Scoring** | Rates technical complexity of the ticket (0–1) based on vocabulary density |
+| **Team Routing** | Automatically suggests the responsible team (Engineering, Finance, Product, Security, etc.) |
+| **Confidence Scoring** | Returns classification confidence based on signal strength |
+| **Auto-Reply Generation** | Produces an automatic acknowledgment response |
+| **Dual Implementation** | JavaScript classifier + optional Python ML inference pipeline |
 
 ---
 
 ## Architecture
 
 ```
-                    ┌─────────────────────────────┐
-                    │     MCP Client / Host        │
-                    └──────────┬──────────────────┘
-                               │ MCP Protocol
-                    ┌──────────▼──────────────────┐
-                    │     MCP Server (index.js)    │
-                    └──────────┬──────────────────┘
-                               │
-                    ┌──────────▼──────────────────┐
-                    │     Classifier Engine       │
-                    │  ┌──────────────────────┐  │
-                    │  │  Rule-based Classifier│  │
-                    │  ├──────────────────────┤  │
-                    │  │  ML Inference Pipeline│  │
-                    │  ├──────────────────────┤  │
-                    │  │  Priority Calculator │  │
-                    │  ├──────────────────────┤  │
-                    │  │  Sentiment Analyzer  │  │
-                    │  └──────────────────────┘  │
-                    └────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│              MCP Client / Host                   │
+└──────────────────────┬──────────────────────────┘
+                       │ MCP Protocol
+┌──────────────────────▼──────────────────────────┐
+│           Ticket Classifier AI Server            │
+│                                                  │
+│  ┌─────────────┐  ┌──────────────┐  ┌────────┐  │
+│  │  Category    │  │  Urgency     │  │ Team   │  │
+│  │  Classifier  │  │  Detector    │  │ Router │  │
+│  └──────┬──────┘  └──────┬───────┘  └───┬────┘  │
+│         │                │              │        │
+│  ┌──────▼────────────────▼──────────────▼────┐   │
+│  │         Confidence Calculator            │   │
+│  └──────────────────────────────────────────┘   │
+│                                                  │
+│  ┌──────────────────────────────────────────┐   │
+│  │  Python ML Pipeline (optional)           │   │
+│  │  DistilBERT fine-tuned sentiment model   │   │
+│  └──────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────┘
 ```
 
-The system follows a modular pipeline architecture. Incoming ticket data flows through the MCP server layer, which delegates to the classifier engine. The engine runs multiple analyzers in sequence and aggregates results into a unified classification response.
-
 ---
 
-## Prerequisites
+## Quick Start
 
-- [Node.js](https://nodejs.org/) v18 or later
-- [npm](https://www.npmjs.com/) v9 or later
-- [Git](https://git-scm.com/) for version control
-- [Docker](https://www.docker.com/) (optional, for containerized deployment)
+### Prerequisites
 
----
+- Node.js 18+ or 20+
+- npm 9+
+- Python 3.11+ (optional, for ML inference)
 
-## Installation
-
-Clone the repository and install dependencies:
+### Installation
 
 ```bash
-git clone https://github.com/amanhammadK/ticket-classifier-ai.git
+git clone https://github.com/your-org/ticket-classifier-ai.git
 cd ticket-classifier-ai
 npm install
+cp .env.example .env
 ```
+
+### Run the Server
+
+```bash
+node index.js
+```
+
+---
+
+## MCP Tools
+
+### `classify_ticket`
+
+Classify an IT support ticket by category, urgency, and routing.
+
+**Input:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `subject` | string | Yes | Ticket subject line |
+| `description` | string | Yes | Ticket description body |
+| `priorityHint` | enum | No | `low`, `medium`, `high`, or `critical` — overrides detected urgency |
+
+**Output:**
+
+```json
+{
+  "subject": "Production server returning 500 errors",
+  "category": "technical",
+  "urgency": "high",
+  "confidence": 0.92,
+  "suggested_team": "Engineering",
+  "routing_group": "L2_Engineering",
+  "auto_reply": "We have received your technical ticket regarding \"Production server returning 500 errors\". Priority: high. Our Engineering team will respond shortly.",
+  "analyzedAt": "2026-08-15T10:30:00Z"
+}
+```
+
+### Classification Categories
+
+| Category | Keywords | Team |
+|----------|----------|------|
+| `bug` | crash, error, broken, fail, exception, regression | Engineering |
+| `feature_request` | feature, request, suggest, enhancement, roadmap | Product |
+| `billing` | invoice, charge, refund, payment, subscription | Finance |
+| `account` | login, password, access, locked, MFA, SSO | Identity & Access |
+| `technical_support` | setup, install, configure, how to, guide | Customer Success |
+| `security` | breach, vulnerability, hack, phishing, exploit | Security |
+| `performance` | slow, latency, timeout, lag, bottleneck | Engineering |
+
+### Urgency Levels
+
+| Level | Keywords | Weight |
+|-------|----------|--------|
+| **Critical** | urgent, down, outage, production, data loss, security breach | 1.0 |
+| **High** | blocker, blocking, cannot, critical, degraded | 0.8 |
+| **Medium** | intermittent, sometimes, slow, performance | 0.5 |
+| **Low** | minor, cosmetic, nice to have, suggestion | 0.3 |
+
+### Routing Groups
+
+Urgency determines routing tier:
+
+- **Critical** → L3_Support
+- **High** → L2_Engineering
+- **Medium / Low** → L1_Helpdesk
+
+---
+
+## Python ML Pipeline
+
+The repo includes a Python-based training and inference pipeline for fine-tuned sentiment classification.
+
+### Training
+
+```bash
+python src/train.py
+```
+
+Trains a DistilBERT model on financial sentiment data, saved to `./models/finance_model`.
+
+### Inference
+
+```python
+from src.inference import predict_sentiment
+
+result = predict_sentiment("Revenue exceeded expectations this quarter.")
+# Returns: "Positive"
+```
+
+### Dependencies
+
+```
+torch
+transformers
+datasets
+```
+
+Install with `pip install -r requirements.txt`.
 
 ---
 
 ## Configuration
 
-Copy the environment template and adjust values:
-
-```bash
-cp .env.example .env
-```
-
 ### Environment Variables
 
-| Variable     | Description                | Default       |
-|-------------|----------------------------|---------------|
-| `NODE_ENV`  | Environment mode           | `development` |
-| `PORT`      | HTTP server port           | `8080`        |
-| `LOG_LEVEL` | Logging verbosity          | `info`        |
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `NODE_ENV` | string | `development` | Environment mode |
+| `PORT` | number | `8080` | HTTP server port |
+| `LOG_LEVEL` | string | `info` | Logging verbosity |
 
 ---
 
-## Usage
-
-Start the server:
+## Docker
 
 ```bash
-npm start
-```
-
-The server will start on the configured port (default 8080) and listen for MCP connections.
-
-### Classify a Ticket
-
-```json
-{
-  "ticket_id": "TKT-1234",
-  "subject": "Unable to process payment",
-  "description": "Getting error 500 when trying to checkout with credit card",
-  "customer_email": "user@example.com",
-  "product": "checkout-service",
-  "priority_hint": "high"
-}
-```
-
-### Example Response
-
-```json
-{
-  "category": "billing",
-  "priority": "high",
-  "sentiment": "negative",
-  "confidence": 0.92,
-  "suggested_action": "Escalate to billing team",
-  "processing_time_ms": 45
-}
-```
-
----
-
-## API Reference
-
-### `classify_ticket`
-
-Classifies a support ticket into a structured category.
-
-**Input Schema:**
-| Field            | Type   | Required | Description                              |
-|------------------|--------|----------|------------------------------------------|
-| `ticket_id`      | string | Yes      | Unique identifier for the ticket         |
-| `subject`        | string | Yes      | Ticket subject line                      |
-| `description`    | string | Yes      | Detailed ticket description              |
-| `customer_email` | string | No       | Email of the reporting customer          |
-| `product`        | string | No       | Affected product or service              |
-| `priority_hint`  | string | No       | Customer-provided priority indication    |
-
-**Output Schema:**
-| Field               | Type   | Description                              |
-|---------------------|--------|------------------------------------------|
-| `category`          | string | Classified ticket category               |
-| `priority`          | string | Assigned priority level                  |
-| `sentiment`         | string | Detected customer sentiment              |
-| `confidence`        | number | Classification confidence score (0-1)    |
-| `suggested_action`  | string | Recommended next step                    |
-| `processing_time_ms`| number | Time taken to classify (milliseconds)    |
-
----
-
-## Development
-
-### Available Scripts
-
-| Command             | Description                                    |
-|---------------------|------------------------------------------------|
-| `npm start`         | Start the production server                    |
-| `npm test`          | Run the test suite                             |
-| `npm run lint`      | Lint code with ESLint                          |
-| `npm run format`    | Format code with Prettier                      |
-| `npm run dev`       | Start development server with hot reload       |
-
-### Code Style
-
-This project uses ESLint for static analysis and Prettier for code formatting. Configuration files are included in the repository root. Run linting before committing:
-
-```bash
-npm run lint
+docker build -t ticket-classifier-ai:latest .
+docker run -p 8080:8080 --env-file .env ticket-classifier-ai:latest
 ```
 
 ---
 
 ## Testing
 
-The test suite uses Jest and covers unit tests, integration tests, and MCP protocol compliance tests.
-
 ```bash
 npm test
 ```
 
-Tests are located in the `tests/` directory and follow the naming convention `*.test.js`.
+Covers classifier logic, MCP protocol compliance, edge cases, and schema validation.
 
 ---
 
-## Docker
+## Development
 
-### Building
+### Scripts
 
-```bash
-docker build -t ticket-classifier-ai:latest .
-```
-
-### Running
-
-```bash
-docker run -p 8080:8080 --env-file .env ticket-classifier-ai:latest
-```
-
-The Docker image uses a multi-stage build for reduced size and improved security. The production stage runs as a non-root user.
-
----
-
-## CI/CD
-
-Continuous integration is configured via GitHub Actions. The CI pipeline:
-
-1. Checks out the repository
-2. Sets up Node.js v20 with npm caching
-3. Installs dependencies with `npm ci`
-4. Runs ESLint for code quality
-5. Executes the test suite
-6. Builds the project (if a build script is defined)
-
-Workflow configuration is located in `.github/workflows/ci.yml`.
-
----
-
-## Deployment
-
-### Kubernetes
-
-Deploy to Kubernetes using the provided Docker image:
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: ticket-classifier-ai
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: ticket-classifier-ai
-  template:
-    metadata:
-      labels:
-        app: ticket-classifier-ai
-    spec:
-      containers:
-      - name: app
-        image: ticket-classifier-ai:latest
-        ports:
-        - containerPort: 8080
-        env:
-        - name: NODE_ENV
-          value: "production"
-```
-
-### Docker Compose
-
-```yaml
-version: "3.9"
-services:
-  app:
-    build: .
-    ports:
-      - "8080:8080"
-    environment:
-      - NODE_ENV=production
-```
-
----
-
-## Monitoring
-
-The server supports health checks for container orchestrators:
-
-- **Health Endpoint:** `GET /health` returns `200 OK` when the server is ready
-
-Structured logging via console output can be collected by standard log aggregation tools (ELK, Datadog, Splunk). Set `LOG_LEVEL` to `debug` for verbose output during troubleshooting.
-
----
-
-## Security
-
-- The Docker production image runs as a non-root user
-- Input validation is performed using Zod schemas before processing
-- No secrets or credentials are hardcoded; all configuration comes from environment variables
-- The `.env` file is gitignored to prevent accidental exposure
-- Dependency vulnerabilities can be checked with `npm audit`
-
----
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit changes (`git commit -m 'feat: add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
-
-Please ensure all tests pass and linting is clean before submitting.
+| Command | Description |
+|---------|-------------|
+| `npm start` | Start the MCP server |
+| `npm test` | Run test suite |
+| `npm run lint` | Lint with ESLint |
+| `npm run format` | Format with Prettier |
 
 ---
 
 ## License
 
-Proprietary — All rights reserved. This project is intended for authorized use only.
+MIT — see [LICENSE](LICENSE) for details.
