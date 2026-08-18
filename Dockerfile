@@ -1,27 +1,14 @@
-FROM python:3.12-slim
-
+FROM node:20-alpine AS build
 WORKDIR /app
-
-# Install system dependencies if required by torch/transformers
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install uv
-RUN pip install uv
-
-# Install dependencies
-COPY pyproject.toml .
-RUN uv pip install --system -e .
-
-# Copy project files
+COPY package*.json ./
+RUN npm ci --only=production
 COPY . .
 
-# Environment setup
-ENV PYTHONPATH=/app
-ENV PORT=8080
+FROM node:20-alpine AS production
+WORKDIR /app
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=build /app /app
+USER appuser
 EXPOSE 8080
-
-# Default to running inference script as a demo. 
-# In reality, this might be wrapped in FastAPI or run as a batch job.
-CMD ["python", "src/inference.py"]
+ENV NODE_ENV=production
+CMD ["node", "index.js"]
