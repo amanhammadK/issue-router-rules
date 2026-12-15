@@ -1,0 +1,115 @@
+name: production-triage-policy
+version: "1.0"
+
+defaults:
+  team: triage
+  severity: medium
+  sla_hours: 48
+
+severity_weights:
+  critical: 90
+  high: 70
+  medium: 45
+  low: 20
+
+tier_boosts:
+  enterprise: 15
+  business: 10
+  pro: 5
+  free: 0
+
+sla_matrix:
+  critical:
+    enterprise: 1
+    business: 2
+    pro: 4
+    default: 4
+  high:
+    enterprise: 4
+    business: 8
+    pro: 12
+    default: 24
+  medium:
+    enterprise: 12
+    business: 24
+    pro: 48
+    default: 72
+  low:
+    enterprise: 48
+    business: 72
+    pro: 120
+    default: 168
+
+keyword_profiles:
+  security: [cve, vulnerability, exploit, xss, sqli, csrf, ssrf, rce, token, leak, bypass]
+  billing: [invoice, stripe, refund, chargeback, subscription, vat, seat, payment, receipt]
+  auth: [sso, saml, oauth, oidc, jwt, login, mfa, rbac, session, permission]
+  infra: [kubernetes, k8s, pod, latency, timeout, 502, 503, outage, crashloop, deployment]
+
+rules:
+  - id: security-label-critical
+    description: Route labeled security vulnerabilities directly to security on-call
+    when:
+      labels_any: [security, vulnerability]
+      labels_none: [false-positive, spam]
+    assign:
+      team: security
+      severity: critical
+      priority_boost: 10
+      tags: [secops, pager]
+
+  - id: enterprise-outage-regex
+    description: Escalate enterprise or business outages matched in ticket title
+    when:
+      title_regex: "(outage|down|50[234]|sev1|data loss)"
+      customer_tiers: [enterprise, business]
+    assign:
+      team: sre
+      severity: critical
+      priority_boost: 10
+      tags: [incident, enterprise]
+
+  - id: auth-code-paths
+    description: Route issues referencing auth or SSO code paths to identity team
+    when:
+      paths_any: ["services/auth/*", "src/auth/*", "packages/sso/*"]
+    assign:
+      team: identity
+      severity: high
+
+  - id: security-keywords
+    description: Catch unlabeled security reports using TF-IDF keyword scoring
+    when:
+      keyword_profile: security
+      min_keyword_score: 0.15
+    assign:
+      team: security
+      severity: high
+      tags: [secops]
+
+  - id: billing-keywords
+    description: Route invoice, payment, and subscription tickets to billing
+    when:
+      keyword_profile: billing
+      min_keyword_score: 0.22
+    assign:
+      team: billing
+      severity: medium
+
+  - id: auth-keywords
+    description: Route SSO, SAML, and login tickets to identity
+    when:
+      keyword_profile: auth
+      min_keyword_score: 0.22
+    assign:
+      team: identity
+      severity: medium
+
+  - id: infra-keywords
+    description: Route infrastructure and cluster timeout tickets to SRE
+    when:
+      keyword_profile: infra
+      min_keyword_score: 0.22
+    assign:
+      team: sre
+      severity: high
